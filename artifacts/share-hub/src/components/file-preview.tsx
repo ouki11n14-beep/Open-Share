@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { vs } from "react-syntax-highlighter/dist/esm/styles/prism";
-import { FileWarning, Loader2, Music, Play, Pause } from "lucide-react";
+import { FileWarning, Loader2, Music, Play } from "lucide-react";
 
 interface FilePreviewProps {
   url: string;
@@ -42,6 +42,7 @@ export function FilePreview({ url, type, name, category }: FilePreviewProps) {
       return (
         <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
           <Loader2 className="w-8 h-8 animate-spin text-primary mb-4" />
+          <p className="text-sm">読み込み中...</p>
         </div>
       );
     }
@@ -50,7 +51,8 @@ export function FilePreview({ url, type, name, category }: FilePreviewProps) {
       return (
         <div className="flex flex-col items-center justify-center h-64 text-destructive">
           <FileWarning className="w-10 h-10 mb-3 opacity-50" />
-          <p className="font-semibold text-sm">Preview Unavailable</p>
+          <p className="font-semibold text-sm">プレビューできません</p>
+          <p className="text-xs text-muted-foreground mt-1">ダウンロードしてご確認ください</p>
         </div>
       );
     }
@@ -77,7 +79,7 @@ export function FilePreview({ url, type, name, category }: FilePreviewProps) {
             className="w-full max-h-[600px] outline-none"
             onError={() => setError(true)}
           >
-            Your browser does not support the video tag.
+            お使いのブラウザは動画タグに対応していません。
           </video>
         </div>
       );
@@ -89,7 +91,7 @@ export function FilePreview({ url, type, name, category }: FilePreviewProps) {
           <div className="w-48 h-48 mb-8 rounded-2xl bg-white shadow-md border border-border flex items-center justify-center overflow-hidden">
             <Music className="w-16 h-16 text-muted-foreground/30" />
           </div>
-          
+          <p className="text-sm font-medium text-foreground mb-4">{name}</p>
           <div className="w-full max-w-md">
             <audio 
               src={url} 
@@ -99,7 +101,7 @@ export function FilePreview({ url, type, name, category }: FilePreviewProps) {
               onPlay={() => setIsPlaying(true)}
               onPause={() => setIsPlaying(false)}
             >
-              Your browser does not support the audio element.
+              お使いのブラウザは音声タグに対応していません。
             </audio>
           </div>
         </div>
@@ -111,7 +113,8 @@ export function FilePreview({ url, type, name, category }: FilePreviewProps) {
       const languageMap: Record<string, string> = {
         js: "javascript", ts: "typescript", py: "python", 
         html: "html", css: "css", json: "json", md: "markdown",
-        rs: "rust", go: "rust", cpp: "cpp", c: "cpp"
+        rs: "rust", go: "go", cpp: "cpp", c: "c", rb: "ruby",
+        java: "java", swift: "swift", kt: "kotlin", sh: "bash"
       };
       
       return (
@@ -139,7 +142,8 @@ export function FilePreview({ url, type, name, category }: FilePreviewProps) {
     return (
       <div className="flex flex-col items-center justify-center h-48 text-muted-foreground">
         <FileWarning className="w-10 h-10 mb-3 opacity-50" />
-        <p className="font-medium text-sm">Cannot preview file</p>
+        <p className="font-medium text-sm">ファイルをプレビューできません</p>
+        <p className="text-xs mt-1">ダウンロードしてご確認ください</p>
       </div>
     );
   };

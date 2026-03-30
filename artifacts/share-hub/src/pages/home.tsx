@@ -3,16 +3,21 @@ import { useListPosts } from "@workspace/api-client-react";
 import { Layout } from "@/components/layout";
 import { PostCard } from "@/components/post-card";
 import { Search, Loader2 } from "lucide-react";
-import { motion } from "framer-motion";
-import { Link } from "wouter";
 
 const CATEGORIES = [
-  { id: "all", label: "All" },
-  { id: "code", label: "Code" },
-  { id: "image", label: "Images" },
-  { id: "video", label: "Videos" },
-  { id: "audio", label: "Audio" },
+  { id: "all", label: "すべて" },
+  { id: "code", label: "コード" },
+  { id: "image", label: "画像" },
+  { id: "video", label: "動画" },
+  { id: "audio", label: "音楽" },
 ];
+
+const SECTION_LABELS: Record<string, string> = {
+  audio: "音楽・オーディオ",
+  code: "コードスニペット",
+  image: "画像・アート",
+  video: "動画",
+};
 
 function CategorySection({ category, title, onSeeAll }: { category: string, title: string, onSeeAll: () => void }) {
   const { data, isLoading } = useListPosts({ category, limit: 6 });
@@ -32,12 +37,12 @@ function CategorySection({ category, title, onSeeAll }: { category: string, titl
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-2xl font-bold tracking-tight">{title}</h2>
         <button onClick={onSeeAll} className="text-primary font-medium hover:underline text-sm">
-          See All
+          すべて見る
         </button>
       </div>
       <div className="flex overflow-x-auto pb-4 gap-6 snap-x hide-scrollbar" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
         {data.posts.map(post => (
-          <div key={post.id} className="snap-start shrink-0 w-[280px] sm:w-[320px]">
+          <div key={post.id} className="snap-start shrink-0 w-[260px] sm:w-[300px]">
             <PostCard post={post} />
           </div>
         ))}
@@ -67,9 +72,8 @@ export default function Home() {
   return (
     <Layout>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-32">
-        {/* Top Search & Filter */}
         <div className="mb-10 space-y-6">
-          <h1 className="text-4xl font-bold tracking-tight text-center sm:text-left mb-6">Discover</h1>
+          <h1 className="text-4xl font-bold tracking-tight text-center sm:text-left mb-6">おすすめ</h1>
           <form onSubmit={handleSearch} className="relative max-w-2xl">
             <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
               <Search className="w-5 h-5 text-muted-foreground" />
@@ -81,7 +85,7 @@ export default function Home() {
                 setSearchInput(e.target.value);
                 if (e.target.value === "") setSearchQuery("");
               }}
-              placeholder="Games, Apps, Stories, and More"
+              placeholder="コード、音楽、動画、画像などを検索"
               className="block w-full pl-12 pr-4 py-3.5 bg-muted border-transparent rounded-2xl text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-primary focus:border-transparent transition-all outline-none"
             />
           </form>
@@ -103,13 +107,15 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Main Content */}
         {!isFiltering ? (
           <div>
-            <CategorySection category="audio" title="Audio & Music" onSeeAll={() => setActiveCategory("audio")} />
-            <CategorySection category="code" title="Code Snippets" onSeeAll={() => setActiveCategory("code")} />
-            <CategorySection category="image" title="Images & Art" onSeeAll={() => setActiveCategory("image")} />
-            <CategorySection category="video" title="Videos" onSeeAll={() => setActiveCategory("video")} />
+            <CategorySection category="audio" title={SECTION_LABELS.audio} onSeeAll={() => setActiveCategory("audio")} />
+            <CategorySection category="code" title={SECTION_LABELS.code} onSeeAll={() => setActiveCategory("code")} />
+            <CategorySection category="image" title={SECTION_LABELS.image} onSeeAll={() => setActiveCategory("image")} />
+            <CategorySection category="video" title={SECTION_LABELS.video} onSeeAll={() => setActiveCategory("video")} />
+
+            {/* 全カテゴリが空の場合のメッセージ */}
+            <EmptyHomeMessage />
           </div>
         ) : (
           <div>
@@ -120,8 +126,8 @@ export default function Home() {
             ) : filteredData?.posts.length === 0 ? (
               <div className="text-center py-32 bg-muted/30 rounded-3xl border border-dashed border-border">
                 <Search className="w-12 h-12 text-muted-foreground mx-auto mb-4 opacity-50" />
-                <h3 className="text-xl font-medium text-foreground">No results found</h3>
-                <p className="text-muted-foreground mt-2">Try adjusting your search or category.</p>
+                <h3 className="text-xl font-medium text-foreground">結果が見つかりません</h3>
+                <p className="text-muted-foreground mt-2">検索条件またはカテゴリを変更してみてください。</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
@@ -139,5 +145,18 @@ export default function Home() {
         }
       `}</style>
     </Layout>
+  );
+}
+
+function EmptyHomeMessage() {
+  const { data: allData } = useListPosts({ limit: 1 });
+  if (!allData || allData.total > 0) return null;
+
+  return (
+    <div className="text-center py-32 bg-muted/30 rounded-3xl border border-dashed border-border">
+      <div className="text-5xl mb-4">📤</div>
+      <h3 className="text-xl font-medium text-foreground">まだ投稿がありません</h3>
+      <p className="text-muted-foreground mt-2">最初の投稿をしてみましょう！</p>
+    </div>
   );
 }

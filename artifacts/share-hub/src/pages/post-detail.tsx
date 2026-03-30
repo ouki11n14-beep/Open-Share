@@ -5,10 +5,11 @@ import { useAppToggleLike, useAppCreateComment, useAppDeletePost } from "@/hooks
 import { Layout } from "@/components/layout";
 import { FilePreview } from "@/components/file-preview";
 import { formatDistanceToNow, format } from "date-fns";
+import { ja } from "date-fns/locale";
 import { useToast } from "@/hooks/use-toast";
 import { 
   Heart, Download, MessageSquare, Trash2, ChevronLeft, 
-  User, Calendar, HardDrive, Share2, Loader2, Link as LinkIcon
+  Share2, Loader2, Link as LinkIcon
 } from "lucide-react";
 
 export default function PostDetail() {
@@ -32,7 +33,7 @@ export default function PostDetail() {
     try {
       await toggleLike.mutateAsync(id, { action: "like" });
     } catch (err) {
-      toast({ title: "Failed to like post", variant: "destructive" });
+      toast({ title: "いいねに失敗しました", variant: "destructive" });
     }
   };
 
@@ -46,20 +47,20 @@ export default function PostDetail() {
         authorName: commentAuthor || undefined,
       });
       setCommentText("");
-      toast({ title: "Comment added" });
+      toast({ title: "コメントを投稿しました" });
     } catch (err) {
-      toast({ title: "Failed to post comment", variant: "destructive" });
+      toast({ title: "コメントの投稿に失敗しました", variant: "destructive" });
     }
   };
 
   const handleDelete = async () => {
-    if (confirm("Are you sure you want to delete this post? This cannot be undone.")) {
+    if (confirm("この投稿を削除しますか？この操作は取り消せません。")) {
       try {
         await deletePost.mutateAsync(id);
-        toast({ title: "Post deleted successfully" });
+        toast({ title: "投稿を削除しました" });
         setLocation("/");
       } catch (err) {
-        toast({ title: "Failed to delete post", variant: "destructive" });
+        toast({ title: "削除に失敗しました", variant: "destructive" });
       }
     }
   };
@@ -72,12 +73,12 @@ export default function PostDetail() {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    toast({ title: "Download started" });
+    toast({ title: "ダウンロードを開始しました" });
   };
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(window.location.href);
-    toast({ title: "Link copied" });
+    toast({ title: "リンクをコピーしました" });
   };
 
   if (isLoading) {
@@ -94,10 +95,10 @@ export default function PostDetail() {
     return (
       <Layout>
         <div className="max-w-3xl mx-auto px-4 py-20 text-center">
-          <h2 className="text-2xl font-bold mb-3">Item Not Found</h2>
-          <p className="text-muted-foreground mb-6">The item you are looking for is not available in the ShareHub Store.</p>
+          <h2 className="text-2xl font-bold mb-3">投稿が見つかりません</h2>
+          <p className="text-muted-foreground mb-6">お探しのコンテンツは削除されたか、存在しない可能性があります。</p>
           <button onClick={() => setLocation("/")} className="px-6 py-2.5 bg-muted rounded-full text-sm font-semibold hover:bg-muted/80 transition-colors">
-            Back to Explore
+            一覧に戻る
           </button>
         </div>
       </Layout>
@@ -108,6 +109,13 @@ export default function PostDetail() {
     ? `${(post.fileSize / 1024 / 1024).toFixed(1)} MB` 
     : `${(post.fileSize / 1024).toFixed(1)} KB`;
 
+  const CATEGORY_LABELS: Record<string, string> = {
+    code: "コード",
+    image: "画像",
+    video: "動画",
+    audio: "音楽・オーディオ",
+  };
+
   return (
     <Layout>
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -117,14 +125,13 @@ export default function PostDetail() {
           className="flex items-center gap-1.5 text-primary hover:opacity-80 mb-6 transition-colors group w-fit text-sm font-medium"
         >
           <ChevronLeft className="w-5 h-5" />
-          <span>Explore</span>
+          <span>一覧に戻る</span>
         </button>
 
-        {/* Header App Style */}
         <div className="flex flex-col sm:flex-row gap-6 mb-10 pb-10 border-b border-border">
           <div className="w-32 h-32 shrink-0 bg-muted rounded-2xl border border-border shadow-sm flex items-center justify-center overflow-hidden">
             {post.category === "image" ? (
-               <img src={post.fileUrl} alt="Thumbnail" className="w-full h-full object-cover" />
+               <img src={post.fileUrl} alt="サムネイル" className="w-full h-full object-cover" />
             ) : post.category === "code" ? (
                <div className="text-4xl">👨‍💻</div>
             ) : post.category === "audio" ? (
@@ -142,7 +149,7 @@ export default function PostDetail() {
                 {post.title}
               </h1>
               <p className="text-muted-foreground text-sm font-medium mb-3">
-                {post.authorName || "Anonymous Developer"}
+                {post.authorName || "匿名"}
               </p>
             </div>
             
@@ -151,26 +158,26 @@ export default function PostDetail() {
                 onClick={handleDownload}
                 className="px-8 py-2 rounded-full bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-colors shadow-sm"
               >
-                GET
+                入手
               </button>
               <button
                 onClick={handleLike}
                 className="w-9 h-9 rounded-full bg-muted flex items-center justify-center text-foreground hover:bg-muted/80 transition-colors"
-                title="Like"
+                title="いいね"
               >
                 <Heart className={`w-4 h-4 ${toggleLike.isPending ? 'animate-pulse' : ''}`} />
               </button>
               <button
                 onClick={handleCopyLink}
                 className="w-9 h-9 rounded-full bg-muted flex items-center justify-center text-foreground hover:bg-muted/80 transition-colors"
-                title="Share"
+                title="リンクをコピー"
               >
                 <Share2 className="w-4 h-4" />
               </button>
               <button
                 onClick={handleDelete}
                 className="w-9 h-9 rounded-full bg-muted flex items-center justify-center text-destructive hover:bg-destructive/10 transition-colors ml-auto sm:ml-0"
-                title="Delete"
+                title="削除"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -178,9 +185,7 @@ export default function PostDetail() {
           </div>
         </div>
 
-        {/* Main Content Area */}
         <div className="space-y-10">
-          {/* Preview */}
           <div className="bg-muted/30 rounded-3xl p-4 sm:p-6 border border-border shadow-sm">
             <FilePreview 
               url={post.fileUrl} 
@@ -191,29 +196,27 @@ export default function PostDetail() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
-            {/* Description & Reviews */}
             <div className="md:col-span-2 space-y-10">
               {post.description && (
                 <section>
-                  <h2 className="text-xl font-bold mb-4">Description</h2>
+                  <h2 className="text-xl font-bold mb-4">説明</h2>
                   <div className="prose prose-sm max-w-none text-foreground/80">
                     <p className="whitespace-pre-wrap leading-relaxed">{post.description}</p>
                   </div>
                 </section>
               )}
 
-              {/* Comments Section */}
               <section className="pt-8 border-t border-border">
                 <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-xl font-bold">Ratings & Reviews</h2>
-                  <div className="text-muted-foreground text-sm font-medium">{post.commentsCount} Reviews</div>
+                  <h2 className="text-xl font-bold">コメント</h2>
+                  <div className="text-muted-foreground text-sm font-medium">{post.commentsCount}件</div>
                 </div>
 
                 <form onSubmit={handleCommentSubmit} className="mb-8 space-y-4 bg-muted/50 p-5 rounded-2xl">
                   <textarea
                     value={commentText}
                     onChange={(e) => setCommentText(e.target.value)}
-                    placeholder="Write a review..."
+                    placeholder="コメントを書く..."
                     rows={3}
                     className="w-full bg-background border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none outline-none"
                   />
@@ -222,7 +225,7 @@ export default function PostDetail() {
                       type="text"
                       value={commentAuthor}
                       onChange={(e) => setCommentAuthor(e.target.value)}
-                      placeholder="Nickname (optional)"
+                      placeholder="ニックネーム（任意）"
                       className="bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:ring-2 focus:ring-primary outline-none flex-1 max-w-[200px]"
                     />
                     <button
@@ -230,7 +233,7 @@ export default function PostDetail() {
                       disabled={createComment.isPending || !commentText.trim()}
                       className="px-6 py-2 bg-primary text-primary-foreground text-sm font-semibold rounded-full hover:bg-primary/90 transition-all disabled:opacity-50"
                     >
-                      {createComment.isPending ? "Submitting..." : "Submit"}
+                      {createComment.isPending ? "送信中..." : "送信"}
                     </button>
                   </div>
                 </form>
@@ -238,15 +241,15 @@ export default function PostDetail() {
                 <div className="space-y-4">
                   {comments?.length === 0 ? (
                     <p className="text-center text-muted-foreground py-8">
-                      This app hasn't received enough ratings to display a summary.
+                      まだコメントがありません。最初のコメントを書いてみましょう！
                     </p>
                   ) : (
                     comments?.map(comment => (
                       <div key={comment.id} className="p-4 rounded-xl bg-muted/30 border border-border/50">
                         <div className="flex items-center justify-between mb-2">
-                          <span className="font-semibold text-sm text-foreground">{comment.authorName || "User"}</span>
+                          <span className="font-semibold text-sm text-foreground">{comment.authorName || "匿名"}</span>
                           <span className="text-xs text-muted-foreground">
-                            {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true })}
+                            {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true, locale: ja })}
                           </span>
                         </div>
                         <p className="text-sm text-foreground/80 whitespace-pre-wrap">{comment.content}</p>
@@ -257,35 +260,33 @@ export default function PostDetail() {
               </section>
             </div>
 
-            {/* Information Sidebar */}
             <div className="md:col-span-1">
               <section>
-                <h2 className="text-xl font-bold mb-4">Information</h2>
+                <h2 className="text-xl font-bold mb-4">情報</h2>
                 <div className="space-y-4 text-sm bg-muted/20 p-5 rounded-2xl border border-border/50">
                   <div className="flex justify-between py-2 border-b border-border/50">
-                    <span className="text-muted-foreground">Provider</span>
-                    <span className="font-medium text-foreground">{post.authorName || "Anonymous"}</span>
+                    <span className="text-muted-foreground">投稿者</span>
+                    <span className="font-medium text-foreground">{post.authorName || "匿名"}</span>
                   </div>
                   <div className="flex justify-between py-2 border-b border-border/50">
-                    <span className="text-muted-foreground">Size</span>
+                    <span className="text-muted-foreground">ファイルサイズ</span>
                     <span className="font-medium text-foreground">{fileSizeStr}</span>
                   </div>
                   <div className="flex justify-between py-2 border-b border-border/50">
-                    <span className="text-muted-foreground">Category</span>
-                    <span className="font-medium text-foreground capitalize">{post.category}</span>
+                    <span className="text-muted-foreground">カテゴリ</span>
+                    <span className="font-medium text-foreground">{CATEGORY_LABELS[post.category] ?? post.category}</span>
                   </div>
                   <div className="flex justify-between py-2 border-b border-border/50">
-                    <span className="text-muted-foreground">Uploaded</span>
-                    <span className="font-medium text-foreground">{format(new Date(post.createdAt), "MMM d, yyyy")}</span>
+                    <span className="text-muted-foreground">投稿日</span>
+                    <span className="font-medium text-foreground">{format(new Date(post.createdAt), "yyyy年M月d日", { locale: ja })}</span>
                   </div>
                   <div className="flex justify-between py-2 border-b border-border/50">
-                    <span className="text-muted-foreground">Likes</span>
+                    <span className="text-muted-foreground">いいね</span>
                     <span className="font-medium text-foreground">{post.likesCount}</span>
                   </div>
                 </div>
               </section>
             </div>
-
           </div>
         </div>
       </div>

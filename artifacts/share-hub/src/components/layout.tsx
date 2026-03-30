@@ -43,7 +43,7 @@ export function Layout({ children }: LayoutProps) {
                 className="flex items-center gap-2 px-5 py-2 rounded-full bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-all duration-200"
               >
                 <ArrowUpFromLine className="w-4 h-4" />
-                <span>Upload</span>
+                <span>投稿する</span>
               </Link>
             </div>
           </div>

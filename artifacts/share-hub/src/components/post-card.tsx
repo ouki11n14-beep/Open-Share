@@ -1,11 +1,19 @@
 import { Link } from "wouter";
 import { formatDistanceToNow } from "date-fns";
+import { ja } from "date-fns/locale";
 import { Code2, Image as ImageIcon, Video, Music, Play } from "lucide-react";
 import type { Post } from "@workspace/api-client-react";
 
 interface PostCardProps {
   post: Post;
 }
+
+const CATEGORY_LABELS: Record<string, string> = {
+  code: "コード",
+  image: "画像",
+  video: "動画",
+  audio: "音楽",
+};
 
 export function PostCard({ post }: PostCardProps) {
   const isImage = post.category === "image";
@@ -61,10 +69,9 @@ export function PostCard({ post }: PostCardProps) {
       );
     }
 
-    // Fallback
     return (
       <div className="w-full h-full bg-muted flex items-center justify-center">
-        <div className="text-muted-foreground/50 font-medium">No Preview</div>
+        <div className="text-muted-foreground/50 font-medium text-sm">プレビューなし</div>
       </div>
     );
   };
@@ -75,8 +82,8 @@ export function PostCard({ post }: PostCardProps) {
         <div className="h-44 w-full relative border-b border-border/50">
           {renderThumbnail()}
           <div className="absolute top-3 right-3">
-            <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-background/90 text-foreground backdrop-blur-md uppercase tracking-wider shadow-sm">
-              {post.category}
+            <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-background/90 text-foreground backdrop-blur-md tracking-wide shadow-sm">
+              {CATEGORY_LABELS[post.category] ?? post.category}
             </span>
           </div>
         </div>
@@ -87,21 +94,21 @@ export function PostCard({ post }: PostCardProps) {
               {post.title}
             </h3>
             <p className="text-[13px] text-muted-foreground line-clamp-1 mb-4">
-              {post.description || "No description"}
+              {post.description || "説明なし"}
             </p>
           </div>
 
           <div className="flex items-center justify-between mt-auto">
             <div className="flex flex-col">
               <span className="text-xs font-medium text-foreground truncate max-w-[120px]">
-                {post.authorName || "Anonymous"}
+                {post.authorName || "匿名"}
               </span>
               <span className="text-[11px] text-muted-foreground">
-                {formatDistanceToNow(new Date(post.createdAt), { addSuffix: true })}
+                {formatDistanceToNow(new Date(post.createdAt), { addSuffix: true, locale: ja })}
               </span>
             </div>
-            <div className="px-3 py-1 rounded-full bg-muted text-xs font-semibold text-foreground">
-              GET
+            <div className="px-3 py-1 rounded-full bg-primary text-primary-foreground text-xs font-semibold">
+              入手
             </div>
           </div>
         </div>
