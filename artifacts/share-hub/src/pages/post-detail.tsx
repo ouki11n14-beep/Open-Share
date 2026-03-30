@@ -31,7 +31,6 @@ export default function PostDetail() {
     if (!post) return;
     try {
       await toggleLike.mutateAsync(id, { action: "like" });
-      // We assume optimistic update or fast refetch handles the UI
     } catch (err) {
       toast({ title: "Failed to like post", variant: "destructive" });
     }
@@ -67,7 +66,6 @@ export default function PostDetail() {
 
   const handleDownload = () => {
     if (!post) return;
-    // Direct browser download approach via hidden link
     const a = document.createElement('a');
     a.href = post.fileUrl;
     a.download = post.fileName;
@@ -79,14 +77,14 @@ export default function PostDetail() {
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(window.location.href);
-    toast({ title: "Link copied to clipboard" });
+    toast({ title: "Link copied" });
   };
 
   if (isLoading) {
     return (
       <Layout>
         <div className="flex items-center justify-center min-h-[60vh]">
-          <Loader2 className="w-12 h-12 animate-spin text-primary" />
+          <Loader2 className="w-10 h-10 animate-spin text-primary" />
         </div>
       </Layout>
     );
@@ -96,10 +94,10 @@ export default function PostDetail() {
     return (
       <Layout>
         <div className="max-w-3xl mx-auto px-4 py-20 text-center">
-          <h2 className="text-3xl font-bold mb-4">Post not found</h2>
-          <p className="text-muted-foreground mb-8">This content may have been deleted or is unavailable.</p>
-          <button onClick={() => setLocation("/")} className="px-6 py-3 bg-white/10 rounded-xl hover:bg-white/20 transition-colors">
-            Return Home
+          <h2 className="text-2xl font-bold mb-3">Item Not Found</h2>
+          <p className="text-muted-foreground mb-6">The item you are looking for is not available in the ShareHub Store.</p>
+          <button onClick={() => setLocation("/")} className="px-6 py-2.5 bg-muted rounded-full text-sm font-semibold hover:bg-muted/80 transition-colors">
+            Back to Explore
           </button>
         </div>
       </Layout>
@@ -107,183 +105,188 @@ export default function PostDetail() {
   }
 
   const fileSizeStr = post.fileSize > 1024 * 1024 
-    ? `${(post.fileSize / 1024 / 1024).toFixed(2)} MB` 
-    : `${(post.fileSize / 1024).toFixed(2)} KB`;
+    ? `${(post.fileSize / 1024 / 1024).toFixed(1)} MB` 
+    : `${(post.fileSize / 1024).toFixed(1)} KB`;
 
   return (
     <Layout>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         
-        {/* Top Navigation */}
         <button 
           onClick={() => setLocation("/")}
-          className="flex items-center gap-2 text-muted-foreground hover:text-foreground mb-8 transition-colors group w-fit"
+          className="flex items-center gap-1.5 text-primary hover:opacity-80 mb-6 transition-colors group w-fit text-sm font-medium"
         >
-          <ChevronLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
-          <span className="font-medium">Back to explore</span>
+          <ChevronLeft className="w-5 h-5" />
+          <span>Explore</span>
         </button>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+        {/* Header App Style */}
+        <div className="flex flex-col sm:flex-row gap-6 mb-10 pb-10 border-b border-border">
+          <div className="w-32 h-32 shrink-0 bg-muted rounded-2xl border border-border shadow-sm flex items-center justify-center overflow-hidden">
+            {post.category === "image" ? (
+               <img src={post.fileUrl} alt="Thumbnail" className="w-full h-full object-cover" />
+            ) : post.category === "code" ? (
+               <div className="text-4xl">👨‍💻</div>
+            ) : post.category === "audio" ? (
+               <div className="text-4xl">🎵</div>
+            ) : post.category === "video" ? (
+               <div className="text-4xl">🎬</div>
+            ) : (
+               <div className="text-4xl">📄</div>
+            )}
+          </div>
           
-          {/* Main Content Area */}
-          <div className="lg:col-span-2 space-y-8">
-            <div className="glass-panel p-2 sm:p-4 rounded-3xl">
-              <FilePreview 
-                url={post.fileUrl} 
-                type={post.fileType} 
-                name={post.fileName} 
-                category={post.category} 
-              />
-            </div>
-
-            <div className="pt-4">
-              <h1 className="text-3xl sm:text-4xl font-display font-bold text-foreground mb-4">
+          <div className="flex-1 flex flex-col justify-between">
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-1 leading-tight">
                 {post.title}
               </h1>
-              {post.description && (
-                <div className="prose prose-invert max-w-none text-muted-foreground bg-white/5 p-6 rounded-2xl border border-white/5">
-                  <p className="whitespace-pre-wrap">{post.description}</p>
-                </div>
-              )}
+              <p className="text-muted-foreground text-sm font-medium mb-3">
+                {post.authorName || "Anonymous Developer"}
+              </p>
             </div>
+            
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                onClick={handleDownload}
+                className="px-8 py-2 rounded-full bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-colors shadow-sm"
+              >
+                GET
+              </button>
+              <button
+                onClick={handleLike}
+                className="w-9 h-9 rounded-full bg-muted flex items-center justify-center text-foreground hover:bg-muted/80 transition-colors"
+                title="Like"
+              >
+                <Heart className={`w-4 h-4 ${toggleLike.isPending ? 'animate-pulse' : ''}`} />
+              </button>
+              <button
+                onClick={handleCopyLink}
+                className="w-9 h-9 rounded-full bg-muted flex items-center justify-center text-foreground hover:bg-muted/80 transition-colors"
+                title="Share"
+              >
+                <Share2 className="w-4 h-4" />
+              </button>
+              <button
+                onClick={handleDelete}
+                className="w-9 h-9 rounded-full bg-muted flex items-center justify-center text-destructive hover:bg-destructive/10 transition-colors ml-auto sm:ml-0"
+                title="Delete"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
 
-            {/* Comments Section */}
-            <div className="pt-10 border-t border-white/10">
-              <h3 className="text-2xl font-display font-bold flex items-center gap-3 mb-8">
-                <MessageSquare className="text-primary" />
-                Comments <span className="text-muted-foreground text-lg font-normal">({post.commentsCount})</span>
-              </h3>
+        {/* Main Content Area */}
+        <div className="space-y-10">
+          {/* Preview */}
+          <div className="bg-muted/30 rounded-3xl p-4 sm:p-6 border border-border shadow-sm">
+            <FilePreview 
+              url={post.fileUrl} 
+              type={post.fileType} 
+              name={post.fileName} 
+              category={post.category} 
+            />
+          </div>
 
-              <form onSubmit={handleCommentSubmit} className="mb-10 space-y-4">
-                <div className="flex gap-4">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-gray-700 to-gray-800 flex items-center justify-center shrink-0 border border-white/10">
-                    <User className="w-5 h-5 text-gray-400" />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
+            {/* Description & Reviews */}
+            <div className="md:col-span-2 space-y-10">
+              {post.description && (
+                <section>
+                  <h2 className="text-xl font-bold mb-4">Description</h2>
+                  <div className="prose prose-sm max-w-none text-foreground/80">
+                    <p className="whitespace-pre-wrap leading-relaxed">{post.description}</p>
                   </div>
-                  <div className="flex-1 space-y-3">
-                    <textarea
-                      value={commentText}
-                      onChange={(e) => setCommentText(e.target.value)}
-                      placeholder="Add a comment..."
-                      rows={3}
-                      className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-foreground focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none"
-                    />
-                    <div className="flex items-center justify-between">
-                      <input
-                        type="text"
-                        value={commentAuthor}
-                        onChange={(e) => setCommentAuthor(e.target.value)}
-                        placeholder="Name (optional)"
-                        className="bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-sm text-foreground focus:ring-1 focus:ring-primary w-48"
-                      />
-                      <button
-                        type="submit"
-                        disabled={createComment.isPending || !commentText.trim()}
-                        className="px-6 py-2 bg-primary text-primary-foreground font-semibold rounded-lg hover:bg-primary/90 transition-all shadow-glow disabled:opacity-50 disabled:shadow-none"
-                      >
-                        {createComment.isPending ? "Posting..." : "Post"}
-                      </button>
-                    </div>
-                  </div>
+                </section>
+              )}
+
+              {/* Comments Section */}
+              <section className="pt-8 border-t border-border">
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="text-xl font-bold">Ratings & Reviews</h2>
+                  <div className="text-muted-foreground text-sm font-medium">{post.commentsCount} Reviews</div>
                 </div>
-              </form>
 
-              <div className="space-y-6">
-                {comments?.length === 0 ? (
-                  <p className="text-center text-muted-foreground py-8 border border-dashed border-white/10 rounded-xl">
-                    No comments yet. Be the first to share your thoughts!
-                  </p>
-                ) : (
-                  comments?.map(comment => (
-                    <div key={comment.id} className="flex gap-4 p-4 rounded-xl hover:bg-white/5 transition-colors">
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500/20 to-purple-500/20 flex items-center justify-center shrink-0 border border-purple-500/30 text-purple-300 font-bold uppercase text-sm">
-                        {(comment.authorName || "A")[0]}
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex items-baseline gap-2 mb-1">
-                          <span className="font-semibold text-foreground">{comment.authorName || "Anonymous"}</span>
+                <form onSubmit={handleCommentSubmit} className="mb-8 space-y-4 bg-muted/50 p-5 rounded-2xl">
+                  <textarea
+                    value={commentText}
+                    onChange={(e) => setCommentText(e.target.value)}
+                    placeholder="Write a review..."
+                    rows={3}
+                    className="w-full bg-background border border-border rounded-xl px-4 py-3 text-sm text-foreground focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none outline-none"
+                  />
+                  <div className="flex items-center justify-between gap-4">
+                    <input
+                      type="text"
+                      value={commentAuthor}
+                      onChange={(e) => setCommentAuthor(e.target.value)}
+                      placeholder="Nickname (optional)"
+                      className="bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:ring-2 focus:ring-primary outline-none flex-1 max-w-[200px]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={createComment.isPending || !commentText.trim()}
+                      className="px-6 py-2 bg-primary text-primary-foreground text-sm font-semibold rounded-full hover:bg-primary/90 transition-all disabled:opacity-50"
+                    >
+                      {createComment.isPending ? "Submitting..." : "Submit"}
+                    </button>
+                  </div>
+                </form>
+
+                <div className="space-y-4">
+                  {comments?.length === 0 ? (
+                    <p className="text-center text-muted-foreground py-8">
+                      This app hasn't received enough ratings to display a summary.
+                    </p>
+                  ) : (
+                    comments?.map(comment => (
+                      <div key={comment.id} className="p-4 rounded-xl bg-muted/30 border border-border/50">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="font-semibold text-sm text-foreground">{comment.authorName || "User"}</span>
                           <span className="text-xs text-muted-foreground">
                             {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true })}
                           </span>
                         </div>
-                        <p className="text-gray-300 whitespace-pre-wrap">{comment.content}</p>
+                        <p className="text-sm text-foreground/80 whitespace-pre-wrap">{comment.content}</p>
                       </div>
-                    </div>
-                  ))
-                )}
-              </div>
+                    ))
+                  )}
+                </div>
+              </section>
             </div>
-          </div>
 
-          {/* Sidebar / Metadata */}
-          <div className="space-y-6">
-            <div className="glass-panel p-6 rounded-3xl sticky top-28">
-              
-              <div className="flex gap-3 mb-8">
-                <button
-                  onClick={handleLike}
-                  className="flex-1 flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-white/5 border border-white/10 hover:border-pink-500/50 hover:bg-pink-500/10 hover:text-pink-400 transition-all group"
-                >
-                  <Heart className={`w-8 h-8 ${toggleLike.isPending ? 'animate-pulse' : ''} group-active:scale-90 transition-transform`} />
-                  <span className="font-bold text-lg">{post.likesCount}</span>
-                </button>
-                <button
-                  onClick={handleDownload}
-                  className="flex-1 flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-primary text-primary-foreground border border-transparent hover:brightness-110 shadow-[0_0_20px_rgba(0,240,255,0.2)] hover:shadow-[0_0_30px_rgba(0,240,255,0.4)] transition-all group"
-                >
-                  <Download className="w-8 h-8 group-hover:-translate-y-1 transition-transform" />
-                  <span className="font-bold text-lg">Download</span>
-                </button>
-              </div>
-
-              <div className="space-y-4 text-sm">
-                <div className="flex items-center justify-between py-3 border-b border-white/10">
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <User className="w-4 h-4" /> <span>Author</span>
+            {/* Information Sidebar */}
+            <div className="md:col-span-1">
+              <section>
+                <h2 className="text-xl font-bold mb-4">Information</h2>
+                <div className="space-y-4 text-sm bg-muted/20 p-5 rounded-2xl border border-border/50">
+                  <div className="flex justify-between py-2 border-b border-border/50">
+                    <span className="text-muted-foreground">Provider</span>
+                    <span className="font-medium text-foreground">{post.authorName || "Anonymous"}</span>
                   </div>
-                  <span className="font-medium text-foreground">{post.authorName || "Anonymous"}</span>
-                </div>
-                
-                <div className="flex items-center justify-between py-3 border-b border-white/10">
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <Calendar className="w-4 h-4" /> <span>Uploaded</span>
+                  <div className="flex justify-between py-2 border-b border-border/50">
+                    <span className="text-muted-foreground">Size</span>
+                    <span className="font-medium text-foreground">{fileSizeStr}</span>
                   </div>
-                  <span className="font-medium text-foreground">{format(new Date(post.createdAt), "MMM d, yyyy")}</span>
-                </div>
-                
-                <div className="flex items-center justify-between py-3 border-b border-white/10">
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <HardDrive className="w-4 h-4" /> <span>File Size</span>
+                  <div className="flex justify-between py-2 border-b border-border/50">
+                    <span className="text-muted-foreground">Category</span>
+                    <span className="font-medium text-foreground capitalize">{post.category}</span>
                   </div>
-                  <span className="font-medium text-foreground">{fileSizeStr}</span>
-                </div>
-
-                <div className="flex items-center justify-between py-3 border-b border-white/10">
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <File className="w-4 h-4" /> <span>Category</span>
+                  <div className="flex justify-between py-2 border-b border-border/50">
+                    <span className="text-muted-foreground">Uploaded</span>
+                    <span className="font-medium text-foreground">{format(new Date(post.createdAt), "MMM d, yyyy")}</span>
                   </div>
-                  <span className="px-2 py-1 rounded-md bg-white/10 text-xs font-semibold uppercase">{post.category}</span>
+                  <div className="flex justify-between py-2 border-b border-border/50">
+                    <span className="text-muted-foreground">Likes</span>
+                    <span className="font-medium text-foreground">{post.likesCount}</span>
+                  </div>
                 </div>
-              </div>
-
-              <div className="mt-8 flex gap-2">
-                <button 
-                  onClick={handleCopyLink}
-                  className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors text-sm font-medium"
-                >
-                  <LinkIcon className="w-4 h-4" /> Copy Link
-                </button>
-                <button 
-                  onClick={handleDelete}
-                  className="w-10 h-10 flex items-center justify-center rounded-xl bg-destructive/10 text-destructive border border-destructive/20 hover:bg-destructive hover:text-destructive-foreground transition-colors"
-                  title="Delete Post"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-
+              </section>
             </div>
-          </div>
 
+          </div>
         </div>
       </div>
     </Layout>

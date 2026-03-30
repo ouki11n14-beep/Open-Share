@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
-import { vscDarkPlus } from "react-syntax-highlighter/dist/esm/styles/prism";
-import { FileWarning, Loader2 } from "lucide-react";
+import { vs } from "react-syntax-highlighter/dist/esm/styles/prism";
+import { FileWarning, Loader2, Music, Play, Pause } from "lucide-react";
 
 interface FilePreviewProps {
   url: string;
@@ -14,6 +14,7 @@ export function FilePreview({ url, type, name, category }: FilePreviewProps) {
   const [content, setContent] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
 
   useEffect(() => {
     if (category === "code" || type.startsWith("text/")) {
@@ -41,7 +42,6 @@ export function FilePreview({ url, type, name, category }: FilePreviewProps) {
       return (
         <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
           <Loader2 className="w-8 h-8 animate-spin text-primary mb-4" />
-          <p>Loading preview...</p>
         </div>
       );
     }
@@ -49,22 +49,19 @@ export function FilePreview({ url, type, name, category }: FilePreviewProps) {
     if (error) {
       return (
         <div className="flex flex-col items-center justify-center h-64 text-destructive">
-          <FileWarning className="w-12 h-12 mb-4 opacity-50" />
-          <p className="font-medium">Preview unavailable</p>
-          <p className="text-sm text-muted-foreground mt-1 text-center max-w-sm">
-            This file type cannot be previewed or the file was not found. Please download it to view.
-          </p>
+          <FileWarning className="w-10 h-10 mb-3 opacity-50" />
+          <p className="font-semibold text-sm">Preview Unavailable</p>
         </div>
       );
     }
 
     if (category === "image" || type.startsWith("image/")) {
       return (
-        <div className="relative w-full flex justify-center bg-black/40 rounded-xl overflow-hidden">
+        <div className="w-full flex justify-center bg-transparent overflow-hidden">
           <img 
             src={url} 
             alt={name} 
-            className="max-h-[600px] object-contain w-auto h-auto transition-transform hover:scale-105 duration-700" 
+            className="max-h-[600px] object-contain rounded-xl shadow-sm" 
             onError={() => setError(true)}
           />
         </div>
@@ -73,11 +70,11 @@ export function FilePreview({ url, type, name, category }: FilePreviewProps) {
 
     if (category === "video" || type.startsWith("video/")) {
       return (
-        <div className="w-full bg-black/60 rounded-xl overflow-hidden shadow-2xl border border-white/5">
+        <div className="w-full bg-black rounded-2xl overflow-hidden shadow-sm">
           <video 
             src={url} 
             controls 
-            className="w-full max-h-[600px]"
+            className="w-full max-h-[600px] outline-none"
             onError={() => setError(true)}
           >
             Your browser does not support the video tag.
@@ -88,26 +85,28 @@ export function FilePreview({ url, type, name, category }: FilePreviewProps) {
 
     if (category === "audio" || type.startsWith("audio/")) {
       return (
-        <div className="w-full p-8 bg-gradient-to-br from-white/5 to-white/10 rounded-xl border border-white/10 flex flex-col items-center justify-center">
-          <div className="w-24 h-24 mb-8 rounded-full bg-primary/20 flex items-center justify-center shadow-[0_0_30px_rgba(0,240,255,0.2)] animate-pulse">
-            <div className="w-16 h-16 rounded-full bg-primary/40 flex items-center justify-center">
-              <div className="w-8 h-8 rounded-full bg-primary" />
-            </div>
+        <div className="w-full py-12 px-4 bg-gradient-to-b from-muted/50 to-muted/20 rounded-2xl flex flex-col items-center justify-center">
+          <div className="w-48 h-48 mb-8 rounded-2xl bg-white shadow-md border border-border flex items-center justify-center overflow-hidden">
+            <Music className="w-16 h-16 text-muted-foreground/30" />
           </div>
-          <audio 
-            src={url} 
-            controls 
-            className="w-full max-w-md"
-            onError={() => setError(true)}
-          >
-            Your browser does not support the audio element.
-          </audio>
+          
+          <div className="w-full max-w-md">
+            <audio 
+              src={url} 
+              controls 
+              className="w-full"
+              onError={() => setError(true)}
+              onPlay={() => setIsPlaying(true)}
+              onPause={() => setIsPlaying(false)}
+            >
+              Your browser does not support the audio element.
+            </audio>
+          </div>
         </div>
       );
     }
 
     if (category === "code" || type.startsWith("text/")) {
-      // Extract language from extension
       const ext = name.split('.').pop() || "javascript";
       const languageMap: Record<string, string> = {
         js: "javascript", ts: "typescript", py: "python", 
@@ -116,19 +115,19 @@ export function FilePreview({ url, type, name, category }: FilePreviewProps) {
       };
       
       return (
-        <div className="rounded-xl overflow-hidden border border-white/10 shadow-2xl">
-          <div className="bg-white/5 px-4 py-2 border-b border-white/5 flex items-center gap-2">
+        <div className="rounded-xl overflow-hidden border border-border shadow-sm bg-white">
+          <div className="bg-muted/50 px-4 py-2.5 border-b border-border flex items-center gap-2">
             <div className="flex gap-1.5">
-              <div className="w-3 h-3 rounded-full bg-red-500/80" />
-              <div className="w-3 h-3 rounded-full bg-amber-500/80" />
-              <div className="w-3 h-3 rounded-full bg-green-500/80" />
+              <div className="w-3 h-3 rounded-full bg-[#ff5f56]" />
+              <div className="w-3 h-3 rounded-full bg-[#ffbd2e]" />
+              <div className="w-3 h-3 rounded-full bg-[#27c93f]" />
             </div>
-            <span className="ml-2 text-xs font-mono text-muted-foreground">{name}</span>
+            <span className="ml-2 text-[13px] font-mono text-muted-foreground font-medium">{name}</span>
           </div>
           <SyntaxHighlighter
             language={languageMap[ext] || "javascript"}
-            style={vscDarkPlus}
-            customStyle={{ margin: 0, padding: '1.5rem', background: '#0a0a0f', fontSize: '0.875rem' }}
+            style={vs}
+            customStyle={{ margin: 0, padding: '1.5rem', background: '#ffffff', fontSize: '0.875rem' }}
             showLineNumbers
           >
             {content}
@@ -138,12 +137,9 @@ export function FilePreview({ url, type, name, category }: FilePreviewProps) {
     }
 
     return (
-      <div className="flex flex-col items-center justify-center h-64 text-muted-foreground bg-white/5 rounded-xl border border-white/5">
-        <FileWarning className="w-12 h-12 mb-4 opacity-50" />
-        <p className="font-medium">No Preview Available</p>
-        <p className="text-sm text-center max-w-sm mt-2">
-          This file type cannot be previewed directly in the browser. You can download it using the button below.
-        </p>
+      <div className="flex flex-col items-center justify-center h-48 text-muted-foreground">
+        <FileWarning className="w-10 h-10 mb-3 opacity-50" />
+        <p className="font-medium text-sm">Cannot preview file</p>
       </div>
     );
   };

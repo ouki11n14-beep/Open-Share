@@ -1,90 +1,107 @@
 import { Link } from "wouter";
 import { formatDistanceToNow } from "date-fns";
-import { 
-  Code2, Image as ImageIcon, Video, Music, File, 
-  Heart, MessageSquare, Download 
-} from "lucide-react";
+import { Code2, Image as ImageIcon, Video, Music, Play } from "lucide-react";
 import type { Post } from "@workspace/api-client-react";
 
 interface PostCardProps {
   post: Post;
 }
 
-const CategoryIcons: Record<string, React.ReactNode> = {
-  code: <Code2 className="w-4 h-4" />,
-  image: <ImageIcon className="w-4 h-4" />,
-  video: <Video className="w-4 h-4" />,
-  audio: <Music className="w-4 h-4" />,
-  other: <File className="w-4 h-4" />
-};
-
-const CategoryColors: Record<string, string> = {
-  code: "text-blue-400 bg-blue-400/10 border-blue-400/20",
-  image: "text-purple-400 bg-purple-400/10 border-purple-400/20",
-  video: "text-pink-400 bg-pink-400/10 border-pink-400/20",
-  audio: "text-amber-400 bg-amber-400/10 border-amber-400/20",
-  other: "text-gray-400 bg-gray-400/10 border-gray-400/20"
-};
-
 export function PostCard({ post }: PostCardProps) {
-  const icon = CategoryIcons[post.category.toLowerCase()] || CategoryIcons.other;
-  const colorClass = CategoryColors[post.category.toLowerCase()] || CategoryColors.other;
+  const isImage = post.category === "image";
+  const isAudio = post.category === "audio";
+  const isVideo = post.category === "video";
+  const isCode = post.category === "code";
+
+  const renderThumbnail = () => {
+    if (isImage) {
+      return (
+        <div className="w-full h-full bg-muted flex items-center justify-center overflow-hidden">
+          <img src={post.fileUrl} alt={post.title} className="w-full h-full object-cover" loading="lazy" />
+        </div>
+      );
+    }
+    if (isAudio) {
+      return (
+        <div className="w-full h-full bg-gradient-to-br from-indigo-100 to-purple-100 flex items-center justify-center relative">
+          <div className="w-16 h-16 rounded-full bg-white/80 shadow-sm flex items-center justify-center backdrop-blur-md text-primary">
+            <Play className="w-6 h-6 ml-1" />
+          </div>
+        </div>
+      );
+    }
+    if (isVideo) {
+      return (
+        <div className="w-full h-full bg-muted flex items-center justify-center relative overflow-hidden">
+          <video src={post.fileUrl} className="w-full h-full object-cover opacity-50" />
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="w-14 h-14 rounded-full bg-black/40 flex items-center justify-center text-white backdrop-blur-sm">
+              <Play className="w-5 h-5 ml-1" />
+            </div>
+          </div>
+        </div>
+      );
+    }
+    if (isCode) {
+      return (
+        <div className="w-full h-full bg-[#1e1e1e] flex flex-col p-4 relative overflow-hidden">
+          <div className="flex gap-1.5 mb-3">
+            <div className="w-2.5 h-2.5 rounded-full bg-red-500" />
+            <div className="w-2.5 h-2.5 rounded-full bg-yellow-500" />
+            <div className="w-2.5 h-2.5 rounded-full bg-green-500" />
+          </div>
+          <div className="font-mono text-xs text-blue-400 opacity-80 flex-1">
+            <span className="text-pink-400">const</span> <span className="text-yellow-200">{post.title.replace(/\s+/g, '')}</span> = <span className="text-blue-300">()</span> <span className="text-pink-400">{'=>'}</span> {'{'}
+            <br />
+            &nbsp;&nbsp;<span className="text-green-300">// {post.fileName}</span>
+            <br />
+            {'}'}
+          </div>
+        </div>
+      );
+    }
+
+    // Fallback
+    return (
+      <div className="w-full h-full bg-muted flex items-center justify-center">
+        <div className="text-muted-foreground/50 font-medium">No Preview</div>
+      </div>
+    );
+  };
 
   return (
     <Link href={`/posts/${post.id}`}>
-      <div className="group block h-full bg-card rounded-2xl border border-white/5 overflow-hidden hover:border-primary/50 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-primary/10">
-        
-        {/* Card Header/Thumbnail Area */}
-        <div className="h-40 bg-white/5 relative flex items-center justify-center overflow-hidden">
-          {/* Subtle gradient blob behind icon */}
-          <div className="absolute inset-0 opacity-20 group-hover:opacity-40 transition-opacity duration-500 bg-gradient-to-br from-primary to-accent blur-2xl" />
-          
-          <div className={`w-16 h-16 rounded-2xl flex items-center justify-center backdrop-blur-md border ${colorClass} transition-transform duration-500 group-hover:scale-110`}>
-            {icon}
-          </div>
-          
+      <div className="group block h-full bg-card rounded-2xl border border-border shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1 overflow-hidden cursor-pointer">
+        <div className="h-44 w-full relative border-b border-border/50">
+          {renderThumbnail()}
           <div className="absolute top-3 right-3">
-            <span className={`px-2.5 py-1 rounded-full text-xs font-medium border backdrop-blur-md ${colorClass} uppercase tracking-wider`}>
+            <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-background/90 text-foreground backdrop-blur-md uppercase tracking-wider shadow-sm">
               {post.category}
             </span>
           </div>
         </div>
 
-        {/* Card Body */}
-        <div className="p-5 flex flex-col justify-between h-[calc(100%-10rem)]">
+        <div className="p-4 flex flex-col h-[calc(100%-11rem)] justify-between">
           <div>
-            <h3 className="font-display font-semibold text-lg text-foreground line-clamp-1 group-hover:text-primary transition-colors">
+            <h3 className="font-semibold text-[17px] text-foreground line-clamp-1 leading-tight mb-1 group-hover:text-primary transition-colors">
               {post.title}
             </h3>
-            <p className="mt-2 text-sm text-muted-foreground line-clamp-2">
-              {post.description || "No description provided."}
+            <p className="text-[13px] text-muted-foreground line-clamp-1 mb-4">
+              {post.description || "No description"}
             </p>
           </div>
-          
-          <div className="mt-5 pt-4 border-t border-white/5 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-full bg-gradient-to-r from-gray-700 to-gray-600 flex items-center justify-center text-[10px] font-bold text-white uppercase">
-                {(post.authorName || "A")[0]}
-              </div>
-              <div className="flex flex-col">
-                <span className="text-xs font-medium text-foreground truncate max-w-[100px]">
-                  {post.authorName || "Anonymous"}
-                </span>
-                <span className="text-[10px] text-muted-foreground">
-                  {formatDistanceToNow(new Date(post.createdAt), { addSuffix: true })}
-                </span>
-              </div>
-            </div>
 
-            <div className="flex items-center gap-3 text-muted-foreground text-xs font-medium">
-              <div className="flex items-center gap-1">
-                <Heart className="w-3.5 h-3.5" />
-                <span>{post.likesCount}</span>
-              </div>
-              <div className="flex items-center gap-1">
-                <MessageSquare className="w-3.5 h-3.5" />
-                <span>{post.commentsCount}</span>
-              </div>
+          <div className="flex items-center justify-between mt-auto">
+            <div className="flex flex-col">
+              <span className="text-xs font-medium text-foreground truncate max-w-[120px]">
+                {post.authorName || "Anonymous"}
+              </span>
+              <span className="text-[11px] text-muted-foreground">
+                {formatDistanceToNow(new Date(post.createdAt), { addSuffix: true })}
+              </span>
+            </div>
+            <div className="px-3 py-1 rounded-full bg-muted text-xs font-semibold text-foreground">
+              GET
             </div>
           </div>
         </div>

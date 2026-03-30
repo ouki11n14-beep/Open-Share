@@ -2,162 +2,142 @@ import { useState } from "react";
 import { useListPosts } from "@workspace/api-client-react";
 import { Layout } from "@/components/layout";
 import { PostCard } from "@/components/post-card";
-import { Search, Compass, Loader2 } from "lucide-react";
+import { Search, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
+import { Link } from "wouter";
 
 const CATEGORIES = [
-  { id: "all", label: "All Content" },
-  { id: "code", label: "Code Snippets" },
-  { id: "image", label: "Images & Art" },
+  { id: "all", label: "All" },
+  { id: "code", label: "Code" },
+  { id: "image", label: "Images" },
   { id: "video", label: "Videos" },
-  { id: "audio", label: "Audio & Music" },
-  { id: "other", label: "Other Assets" },
+  { id: "audio", label: "Audio" },
 ];
+
+function CategorySection({ category, title, onSeeAll }: { category: string, title: string, onSeeAll: () => void }) {
+  const { data, isLoading } = useListPosts({ category, limit: 6 });
+
+  if (isLoading) {
+    return (
+      <div className="py-8 flex justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!data || data.posts.length === 0) return null;
+
+  return (
+    <div className="mb-12">
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="text-2xl font-bold tracking-tight">{title}</h2>
+        <button onClick={onSeeAll} className="text-primary font-medium hover:underline text-sm">
+          See All
+        </button>
+      </div>
+      <div className="flex overflow-x-auto pb-4 gap-6 snap-x hide-scrollbar" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+        {data.posts.map(post => (
+          <div key={post.id} className="snap-start shrink-0 w-[280px] sm:w-[320px]">
+            <PostCard post={post} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function Home() {
   const [activeCategory, setActiveCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [searchInput, setSearchInput] = useState("");
 
-  const { data, isLoading, isError } = useListPosts({
-    category: activeCategory === "all" ? undefined : activeCategory,
-    search: searchQuery || undefined,
-    limit: 50,
-  });
-
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     setSearchQuery(searchInput);
   };
 
+  const isFiltering = activeCategory !== "all" || searchQuery.length > 0;
+
+  const { data: filteredData, isLoading: isFilteredLoading } = useListPosts({
+    category: activeCategory === "all" ? undefined : activeCategory,
+    search: searchQuery || undefined,
+    limit: 50,
+  }, { query: { enabled: isFiltering } });
+
   return (
     <Layout>
-      {/* Hero Section */}
-      <section className="relative pt-24 pb-20 overflow-hidden">
-        <div className="absolute inset-0 z-0">
-          <img 
-            src={`${import.meta.env.BASE_URL}images/hero-bg.png`} 
-            alt="Hero abstract tech background" 
-            className="w-full h-full object-cover opacity-40 mix-blend-screen"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-background/10 via-background/80 to-background" />
-        </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-32">
+        {/* Top Search & Filter */}
+        <div className="mb-10 space-y-6">
+          <h1 className="text-4xl font-bold tracking-tight text-center sm:text-left mb-6">Discover</h1>
+          <form onSubmit={handleSearch} className="relative max-w-2xl">
+            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+              <Search className="w-5 h-5 text-muted-foreground" />
+            </div>
+            <input
+              type="text"
+              value={searchInput}
+              onChange={(e) => {
+                setSearchInput(e.target.value);
+                if (e.target.value === "") setSearchQuery("");
+              }}
+              placeholder="Games, Apps, Stories, and More"
+              className="block w-full pl-12 pr-4 py-3.5 bg-muted border-transparent rounded-2xl text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-primary focus:border-transparent transition-all outline-none"
+            />
+          </form>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-          >
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-medium border border-primary/20 mb-6">
-              <Compass className="w-4 h-4" />
-              Discover the unexpected
-            </span>
-            <h1 className="text-5xl md:text-7xl font-display font-extrabold tracking-tight mb-6">
-              Share Anything.<br />
-              <span className="text-gradient">No Strings Attached.</span>
-            </h1>
-            <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-10">
-              The ultimate developer and creator hub. Upload code, audio, video, or assets. 
-              Zero login required. Just pure sharing.
-            </p>
-
-            <form onSubmit={handleSearch} className="max-w-2xl mx-auto relative group">
-              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                <Search className="w-5 h-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
-              </div>
-              <input
-                type="text"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Search posts, files, authors..."
-                className="block w-full pl-12 pr-32 py-4 bg-white/5 border border-white/10 rounded-2xl text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-primary focus:border-transparent transition-all backdrop-blur-md shadow-2xl"
-              />
+          <div className="flex overflow-x-auto gap-2 pb-2 hide-scrollbar">
+            {CATEGORIES.map((cat) => (
               <button
-                type="submit"
-                className="absolute inset-y-2 right-2 px-6 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-xl transition-colors shadow-[0_0_15px_rgba(0,240,255,0.2)]"
+                key={cat.id}
+                onClick={() => setActiveCategory(cat.id)}
+                className={`px-5 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
+                  activeCategory === cat.id
+                    ? "bg-foreground text-background"
+                    : "bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground"
+                }`}
               >
-                Search
+                {cat.label}
               </button>
-            </form>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Content Section */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-32">
-        {/* Category Filters */}
-        <div className="flex flex-wrap items-center justify-center gap-3 mb-12">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat.id}
-              onClick={() => setActiveCategory(cat.id)}
-              className={`px-5 py-2.5 rounded-full text-sm font-medium transition-all duration-300 ${
-                activeCategory === cat.id
-                  ? "bg-white text-black shadow-[0_0_20px_rgba(255,255,255,0.2)] scale-105"
-                  : "bg-white/5 text-muted-foreground border border-white/5 hover:bg-white/10 hover:text-foreground"
-              }`}
-            >
-              {cat.label}
-            </button>
-          ))}
+            ))}
+          </div>
         </div>
 
-        {/* Loading / Error States */}
-        {isLoading && (
-          <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
-            <Loader2 className="w-10 h-10 animate-spin text-primary mb-4" />
-            <p className="text-lg">Discovering content...</p>
+        {/* Main Content */}
+        {!isFiltering ? (
+          <div>
+            <CategorySection category="audio" title="Audio & Music" onSeeAll={() => setActiveCategory("audio")} />
+            <CategorySection category="code" title="Code Snippets" onSeeAll={() => setActiveCategory("code")} />
+            <CategorySection category="image" title="Images & Art" onSeeAll={() => setActiveCategory("image")} />
+            <CategorySection category="video" title="Videos" onSeeAll={() => setActiveCategory("video")} />
           </div>
-        )}
-
-        {isError && (
-          <div className="text-center py-20 bg-destructive/10 rounded-2xl border border-destructive/20 text-destructive">
-            <p className="text-lg font-medium">Failed to load posts.</p>
-            <p className="text-sm mt-2 opacity-80">Check your connection or try again later.</p>
-          </div>
-        )}
-
-        {/* Results Grid */}
-        {!isLoading && !isError && data && (
-          <>
-            {data.posts.length === 0 ? (
-              <div className="text-center py-32 bg-white/5 rounded-3xl border border-white/5 border-dashed">
+        ) : (
+          <div>
+            {isFilteredLoading ? (
+              <div className="flex justify-center py-20">
+                <Loader2 className="w-10 h-10 animate-spin text-primary" />
+              </div>
+            ) : filteredData?.posts.length === 0 ? (
+              <div className="text-center py-32 bg-muted/30 rounded-3xl border border-dashed border-border">
                 <Search className="w-12 h-12 text-muted-foreground mx-auto mb-4 opacity-50" />
-                <h3 className="text-xl font-display font-medium text-foreground">No content found</h3>
-                <p className="text-muted-foreground mt-2 max-w-md mx-auto">
-                  We couldn't find any posts matching your criteria. Be the first to share something in this category!
-                </p>
+                <h3 className="text-xl font-medium text-foreground">No results found</h3>
+                <p className="text-muted-foreground mt-2">Try adjusting your search or category.</p>
               </div>
             ) : (
-              <motion.div 
-                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
-                initial="hidden"
-                animate="visible"
-                variants={{
-                  hidden: { opacity: 0 },
-                  visible: {
-                    opacity: 1,
-                    transition: { staggerChildren: 0.1 }
-                  }
-                }}
-              >
-                {data.posts.map((post) => (
-                  <motion.div
-                    key={post.id}
-                    variants={{
-                      hidden: { opacity: 0, y: 20 },
-                      visible: { opacity: 1, y: 0 }
-                    }}
-                  >
-                    <PostCard post={post} />
-                  </motion.div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {filteredData?.posts.map((post) => (
+                  <PostCard key={post.id} post={post} />
                 ))}
-              </motion.div>
+              </div>
             )}
-          </>
+          </div>
         )}
-      </section>
+      </div>
+      <style>{`
+        .hide-scrollbar::-webkit-scrollbar {
+          display: none;
+        }
+      `}</style>
     </Layout>
   );
 }
