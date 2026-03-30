@@ -1,0 +1,18 @@
+packages:
+  "framer-motion": "For page transitions, list animations, and interactive component states"
+  "react-dropzone": "For handling drag-and-drop file uploads gracefully"
+  "react-syntax-highlighter": "For beautiful code snippet previews in the post detail view"
+  "@types/react-syntax-highlighter": "Type definitions for react-syntax-highlighter"
+  "date-fns": "For formatting human-readable timestamps"
+  "clsx": "Utility for constructing className strings conditionally"
+  "tailwind-merge": "Utility to merge tailwind classes without style conflicts"
+
+images:
+  - path: "artifacts/share-hub/public/images/hero-bg.png"
+    description: "Dark, premium, minimalist abstract technology background with very subtle glowing cyan and purple neon nodes and deep shadows. 8k resolution, sleek and modern."
+    aspect_ratio: "16:9"
+
+notes:
+  - "Assuming React Query hooks are generated and imported directly from @workspace/api-client-react"
+  - "Application is forced to a dark-mode first aesthetic for a premium developer/tech platform feel"
+  - "File URLs are relative (e.g. /api/uploads/...); frontend uses them directly in src attributes and fetch calls"
