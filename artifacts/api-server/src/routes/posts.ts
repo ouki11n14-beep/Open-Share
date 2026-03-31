@@ -3,7 +3,7 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 import { eq, ilike, and, sql, desc } from "drizzle-orm";
-import { db, postsTable, commentsTable } from "@workspace/db";
+import { db, postsTable, commentsTable, usersTable } from "@workspace/db";
 import {
   ListPostsQueryParams,
   ListPostsResponse,
@@ -73,8 +73,31 @@ router.get("/posts", async (req, res): Promise<void> => {
 
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-  const [posts, countResult] = await Promise.all([
-    db.select().from(postsTable)
+  const [postsRaw, countResult] = await Promise.all([
+    db.select({
+      id: postsTable.id,
+      title: postsTable.title,
+      description: postsTable.description,
+      category: postsTable.category,
+      fileType: postsTable.fileType,
+      fileName: postsTable.fileName,
+      fileSize: postsTable.fileSize,
+      fileUrl: postsTable.fileUrl,
+      thumbnailUrl: postsTable.thumbnailUrl,
+      authorName: postsTable.authorName,
+      authorId: postsTable.authorId,
+      likesCount: postsTable.likesCount,
+      commentsCount: postsTable.commentsCount,
+      downloadCount: postsTable.downloadCount,
+      verifiedAt: postsTable.verifiedAt,
+      verificationReason: postsTable.verificationReason,
+      createdAt: postsTable.createdAt,
+      updatedAt: postsTable.updatedAt,
+      authorVerifiedAt: usersTable.verifiedAt,
+      authorVerificationReason: usersTable.verificationReason,
+    })
+      .from(postsTable)
+      .leftJoin(usersTable, eq(postsTable.authorId, usersTable.id))
       .where(whereClause)
       .orderBy(desc(postsTable.createdAt))
       .limit(limit)
@@ -84,25 +107,33 @@ router.get("/posts", async (req, res): Promise<void> => {
 
   const total = countResult[0]?.count ?? 0;
 
-  res.json(ListPostsResponse.parse({ posts, total, page, limit }));
+  res.json({ posts: postsRaw, total, page, limit });
 });
 
-router.post("/posts", upload.single("file"), async (req, res): Promise<void> => {
-  const file = req.file;
+router.post("/posts", upload.fields([
+  { name: "file", maxCount: 1 },
+  { name: "thumbnail", maxCount: 1 },
+]), async (req, res): Promise<void> => {
+  const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
+  const file = files?.["file"]?.[0];
+  const thumbnailFile = files?.["thumbnail"]?.[0];
+
   if (!file) {
     res.status(400).json({ error: "File is required" });
     return;
   }
 
-  const { title, description, category, authorName } = req.body;
+  const { title, description, category, authorName, authorId } = req.body;
   if (!title || !category) {
     fs.unlinkSync(file.path);
+    if (thumbnailFile) fs.unlinkSync(thumbnailFile.path);
     res.status(400).json({ error: "title and category are required" });
     return;
   }
 
   const fileType = getFileType(file.mimetype, file.originalname);
   const fileUrl = `/api/uploads/${file.filename}`;
+  const thumbnailUrl = thumbnailFile ? `/api/uploads/${thumbnailFile.filename}` : null;
 
   const [post] = await db.insert(postsTable).values({
     title,
@@ -112,7 +143,9 @@ router.post("/posts", upload.single("file"), async (req, res): Promise<void> => 
     fileName: file.originalname,
     fileSize: file.size,
     fileUrl,
+    thumbnailUrl,
     authorName: authorName || null,
+    authorId: authorId ? parseInt(authorId, 10) : null,
   }).returning();
 
   res.status(201).json(GetPostResponse.parse(post));
@@ -125,13 +158,39 @@ router.get("/posts/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  const [post] = await db.select().from(postsTable).where(eq(postsTable.id, params.data.id));
+  const results = await db.select({
+    id: postsTable.id,
+    title: postsTable.title,
+    description: postsTable.description,
+    category: postsTable.category,
+    fileType: postsTable.fileType,
+    fileName: postsTable.fileName,
+    fileSize: postsTable.fileSize,
+    fileUrl: postsTable.fileUrl,
+    thumbnailUrl: postsTable.thumbnailUrl,
+    authorName: postsTable.authorName,
+    authorId: postsTable.authorId,
+    likesCount: postsTable.likesCount,
+    commentsCount: postsTable.commentsCount,
+    downloadCount: postsTable.downloadCount,
+    verifiedAt: postsTable.verifiedAt,
+    verificationReason: postsTable.verificationReason,
+    createdAt: postsTable.createdAt,
+    updatedAt: postsTable.updatedAt,
+    authorVerifiedAt: usersTable.verifiedAt,
+    authorVerificationReason: usersTable.verificationReason,
+  })
+    .from(postsTable)
+    .leftJoin(usersTable, eq(postsTable.authorId, usersTable.id))
+    .where(eq(postsTable.id, params.data.id));
+
+  const post = results[0];
   if (!post) {
     res.status(404).json({ error: "Post not found" });
     return;
   }
 
-  res.json(GetPostResponse.parse(post));
+  res.json(post);
 });
 
 router.delete("/posts/:id", async (req, res): Promise<void> => {
@@ -141,15 +200,29 @@ router.delete("/posts/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  const [post] = await db.delete(postsTable).where(eq(postsTable.id, params.data.id)).returning();
+  const [post] = await db.select().from(postsTable).where(eq(postsTable.id, params.data.id));
   if (!post) {
     res.status(404).json({ error: "Post not found" });
     return;
   }
 
+  const adminToken = req.headers["x-admin-token"];
+  const userId = req.headers["x-user-id"];
+  const isAdmin = adminToken === "kanrisya1114";
+  const isOwner = post.authorId !== null && userId && parseInt(userId as string, 10) === post.authorId;
+
+  if (!isAdmin && !isOwner) {
+    res.status(403).json({ error: "この投稿を削除する権限がありません" });
+    return;
+  }
+
+  await db.delete(postsTable).where(eq(postsTable.id, params.data.id));
+
   const filePath = path.join(uploadsDir, path.basename(post.fileUrl));
-  if (fs.existsSync(filePath)) {
-    fs.unlinkSync(filePath);
+  if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+  if (post.thumbnailUrl) {
+    const thumbPath = path.join(uploadsDir, path.basename(post.thumbnailUrl));
+    if (fs.existsSync(thumbPath)) fs.unlinkSync(thumbPath);
   }
 
   res.sendStatus(204);

@@ -7,9 +7,10 @@ import { FilePreview } from "@/components/file-preview";
 import { formatDistanceToNow, format } from "date-fns";
 import { ja } from "date-fns/locale";
 import { useToast } from "@/hooks/use-toast";
-import { 
-  Heart, Download, MessageSquare, Trash2, ChevronLeft, 
-  Share2, Loader2, Link as LinkIcon
+import { useUser } from "@/context/UserContext";
+import {
+  Heart, Trash2, ChevronLeft,
+  Share2, Loader2, CheckCircle
 } from "lucide-react";
 
 export default function PostDetail() {
@@ -17,16 +18,27 @@ export default function PostDetail() {
   const id = parseInt(params.id || "0", 10);
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { user, isAdmin } = useUser();
 
   const { data: post, isLoading, isError } = useGetPost(id);
   const { data: comments } = useListComments(id);
-  
+
   const toggleLike = useAppToggleLike();
   const createComment = useAppCreateComment();
   const deletePost = useAppDeletePost();
 
   const [commentText, setCommentText] = useState("");
-  const [commentAuthor, setCommentAuthor] = useState("");
+  const [commentAuthor, setCommentAuthor] = useState(user?.username || "");
+
+  const postAny = post as any;
+  const authorId = postAny?.authorId ?? null;
+  const verifiedAt = postAny?.verifiedAt ?? null;
+  const verificationReason = postAny?.verificationReason ?? null;
+  const thumbnailUrl = postAny?.thumbnailUrl ?? null;
+  const authorVerifiedAt = postAny?.authorVerifiedAt ?? null;
+  const authorVerificationReason = postAny?.authorVerificationReason ?? null;
+
+  const canDelete = isAdmin || (user && authorId && user.id === authorId);
 
   const handleLike = async () => {
     if (!post) return;
@@ -40,7 +52,6 @@ export default function PostDetail() {
   const handleCommentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!commentText.trim()) return;
-    
     try {
       await createComment.mutateAsync(id, {
         content: commentText,
@@ -54,14 +65,14 @@ export default function PostDetail() {
   };
 
   const handleDelete = async () => {
-    if (confirm("この投稿を削除しますか？この操作は取り消せません。")) {
-      try {
-        await deletePost.mutateAsync(id);
-        toast({ title: "投稿を削除しました" });
-        setLocation("/");
-      } catch (err) {
-        toast({ title: "削除に失敗しました", variant: "destructive" });
-      }
+    if (!confirm("この投稿を削除しますか？この操作は取り消せません。")) return;
+    try {
+      await deletePost.mutateAsync(id);
+      toast({ title: "投稿を削除しました" });
+      setLocation("/");
+    } catch (err: any) {
+      const msg = err?.message || "削除に失敗しました";
+      toast({ title: msg, variant: "destructive" });
     }
   };
 
@@ -105,22 +116,19 @@ export default function PostDetail() {
     );
   }
 
-  const fileSizeStr = post.fileSize > 1024 * 1024 
-    ? `${(post.fileSize / 1024 / 1024).toFixed(1)} MB` 
+  const fileSizeStr = post.fileSize > 1024 * 1024
+    ? `${(post.fileSize / 1024 / 1024).toFixed(1)} MB`
     : `${(post.fileSize / 1024).toFixed(1)} KB`;
 
   const CATEGORY_LABELS: Record<string, string> = {
-    code: "コード",
-    image: "画像",
-    video: "動画",
-    audio: "音楽・オーディオ",
+    code: "コード", image: "画像", video: "動画", audio: "音楽・オーディオ",
   };
 
   return (
     <Layout>
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        
-        <button 
+
+        <button
           onClick={() => setLocation("/")}
           className="flex items-center gap-1.5 text-primary hover:opacity-80 mb-6 transition-colors group w-fit text-sm font-medium"
         >
@@ -132,6 +140,8 @@ export default function PostDetail() {
           <div className="w-32 h-32 shrink-0 bg-muted rounded-2xl border border-border shadow-sm flex items-center justify-center overflow-hidden">
             {post.category === "image" ? (
                <img src={post.fileUrl} alt="サムネイル" className="w-full h-full object-cover" />
+            ) : thumbnailUrl ? (
+               <img src={thumbnailUrl} alt="サムネイル" className="w-full h-full object-cover" />
             ) : post.category === "code" ? (
                <div className="text-4xl">👨‍💻</div>
             ) : post.category === "audio" ? (
@@ -142,18 +152,36 @@ export default function PostDetail() {
                <div className="text-4xl">📄</div>
             )}
           </div>
-          
+
           <div className="flex-1 flex flex-col justify-between">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-1 leading-tight">
-                {post.title}
-              </h1>
-              <p className="text-muted-foreground text-sm font-medium mb-3">
-                {post.authorName || "匿名"}
-              </p>
+              <div className="flex items-center gap-2 mb-1">
+                <h1 className="text-2xl sm:text-3xl font-bold text-foreground leading-tight">
+                  {post.title}
+                </h1>
+                {verifiedAt && (
+                  <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
+                    <CheckCircle className="w-3.5 h-3.5" /> 認証済
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-1.5 mb-1">
+                <p className="text-muted-foreground text-sm font-medium">
+                  {post.authorName || "匿名"}
+                </p>
+                {authorVerifiedAt && (
+                  <CheckCircle className="w-3.5 h-3.5 text-emerald-500" />
+                )}
+              </div>
+              {authorVerifiedAt && authorVerificationReason && (
+                <p className="text-xs text-muted-foreground mb-1">{authorVerificationReason}</p>
+              )}
+              {verificationReason && (
+                <p className="text-xs text-muted-foreground italic">{verificationReason}</p>
+              )}
             </div>
-            
-            <div className="flex flex-wrap items-center gap-3">
+
+            <div className="flex flex-wrap items-center gap-3 mt-4">
               <button
                 onClick={handleDownload}
                 className="px-8 py-2 rounded-full bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-colors shadow-sm"
@@ -174,24 +202,26 @@ export default function PostDetail() {
               >
                 <Share2 className="w-4 h-4" />
               </button>
-              <button
-                onClick={handleDelete}
-                className="w-9 h-9 rounded-full bg-muted flex items-center justify-center text-destructive hover:bg-destructive/10 transition-colors ml-auto sm:ml-0"
-                title="削除"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+              {canDelete && (
+                <button
+                  onClick={handleDelete}
+                  className="w-9 h-9 rounded-full bg-muted flex items-center justify-center text-destructive hover:bg-destructive/10 transition-colors ml-auto sm:ml-0"
+                  title="削除"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )}
             </div>
           </div>
         </div>
 
         <div className="space-y-10">
           <div className="bg-muted/30 rounded-3xl p-4 sm:p-6 border border-border shadow-sm">
-            <FilePreview 
-              url={post.fileUrl} 
-              type={post.fileType} 
-              name={post.fileName} 
-              category={post.category} 
+            <FilePreview
+              url={post.fileUrl}
+              type={post.fileType}
+              name={post.fileName}
+              category={post.category}
             />
           </div>
 

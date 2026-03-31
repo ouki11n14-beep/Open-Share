@@ -25,25 +25,29 @@ export const ListPostsQueryParams = zod.object({
   limit: zod.coerce.number().optional(),
 });
 
+const PostSchema = zod.object({
+  id: zod.number(),
+  title: zod.string(),
+  description: zod.string().nullish(),
+  category: zod.string(),
+  fileType: zod.string(),
+  fileName: zod.string(),
+  fileSize: zod.number(),
+  fileUrl: zod.string(),
+  thumbnailUrl: zod.string().nullish(),
+  authorName: zod.string().nullish(),
+  authorId: zod.number().nullish(),
+  likesCount: zod.number(),
+  commentsCount: zod.number(),
+  downloadCount: zod.number(),
+  verifiedAt: zod.coerce.date().nullish(),
+  verificationReason: zod.string().nullish(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
 export const ListPostsResponse = zod.object({
-  posts: zod.array(
-    zod.object({
-      id: zod.number(),
-      title: zod.string(),
-      description: zod.string().nullish(),
-      category: zod.string(),
-      fileType: zod.string(),
-      fileName: zod.string(),
-      fileSize: zod.number(),
-      fileUrl: zod.string(),
-      authorName: zod.string().nullish(),
-      likesCount: zod.number(),
-      commentsCount: zod.number(),
-      downloadCount: zod.number(),
-      createdAt: zod.coerce.date(),
-      updatedAt: zod.coerce.date(),
-    }),
-  ),
+  posts: zod.array(PostSchema),
   total: zod.number(),
   page: zod.number(),
   limit: zod.number(),
@@ -57,6 +61,7 @@ export const CreatePostBody = zod.object({
   description: zod.string().optional(),
   category: zod.string(),
   authorName: zod.string().optional(),
+  authorId: zod.coerce.number().optional(),
   file: zod.instanceof(File),
 });
 
@@ -67,22 +72,7 @@ export const GetPostParams = zod.object({
   id: zod.coerce.number(),
 });
 
-export const GetPostResponse = zod.object({
-  id: zod.number(),
-  title: zod.string(),
-  description: zod.string().nullish(),
-  category: zod.string(),
-  fileType: zod.string(),
-  fileName: zod.string(),
-  fileSize: zod.number(),
-  fileUrl: zod.string(),
-  authorName: zod.string().nullish(),
-  likesCount: zod.number(),
-  commentsCount: zod.number(),
-  downloadCount: zod.number(),
-  createdAt: zod.coerce.date(),
-  updatedAt: zod.coerce.date(),
-});
+export const GetPostResponse = PostSchema;
 
 /**
  * @summary Delete a post

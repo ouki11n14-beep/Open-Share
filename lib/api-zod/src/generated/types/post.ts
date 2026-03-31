@@ -17,10 +17,18 @@ export interface Post {
   fileSize: number;
   fileUrl: string;
   /** @nullable */
+  thumbnailUrl?: string | null;
+  /** @nullable */
   authorName?: string | null;
+  /** @nullable */
+  authorId?: number | null;
   likesCount: number;
   commentsCount: number;
   downloadCount: number;
+  /** @nullable */
+  verifiedAt?: Date | null;
+  /** @nullable */
+  verificationReason?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
